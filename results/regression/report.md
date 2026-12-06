@@ -4,22 +4,22 @@ Each committed result rerun from the current code and data and compared value by
 
 | Hypothesis | Split | Compared with | Result | Values differing | New fields | Inputs | Raw files changed | Minutes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| H-celebrate-01 | confirm | baseline | same | 0 | 0 | match | 0 | 0.1 |
+| H-celebrate-01 | confirm | baseline | same | 0 | 0 | match | 0 | 0.2 |
 | H-celebrate-01 | explore | baseline | same | 0 | 0 | match | 0 | 0.1 |
 | H-geo-01 | confirm | baseline | same | 0 | 0 | match | 0 | 0.2 |
 | H-geo-01 | explore | baseline | same | 0 | 0 | match | 0 | 0.2 |
-| H-install-01 | confirm | baseline | same | 0 | 0 | match | 0 | 4.2 |
-| H-install-01 | explore | baseline | same | 0 | 0 | match | 0 | 4.1 |
+| H-install-01 | confirm | baseline | same | 0 | 0 | match | 0 | 2.7 |
+| H-install-01 | explore | baseline | same | 0 | 0 | match | 0 | 2.6 |
 | H-launch-01 | confirm | baseline | same | 0 | 0 | match | 0 | 0.6 |
-| H-launch-01 | explore | baseline | same | 0 | 0 | match | 0 | 0.6 |
-| H-persist-01 | confirm | baseline | same | 0 | 0 | match | 0 | 2.0 |
-| H-persist-01 | explore | baseline | same | 0 | 0 | match | 0 | 1.3 |
-| H-rockage-01 | confirm | baseline | same | 0 | 0 | match | 0 | 4.9 |
-| H-rockage-01 | explore | baseline | same | 0 | 0 | match | 0 | 4.9 |
-| H-rockage-01 | holdout | baseline | same | 0 | 0 | match | 0 | 5.0 |
-| H-rockera-01 | explore | baseline | same | 0 | 0 | match | 0 | 31.2 |
+| H-launch-01 | explore | baseline | same | 0 | 0 | match | 0 | 0.5 |
+| H-persist-01 | confirm | baseline | same | 0 | 0 | match | 0 | 1.6 |
+| H-persist-01 | explore | baseline | same | 0 | 0 | match | 0 | 0.9 |
+| H-rockage-01 | confirm | baseline | same | 0 | 0 | match | 0 | 4.8 |
+| H-rockage-01 | explore | baseline | same | 0 | 0 | match | 0 | 4.8 |
+| H-rockage-01 | holdout | baseline | same | 0 | 0 | match | 0 | 4.9 |
+| H-rockera-01 | explore | baseline | same | 0 | 0 | match | 0 | 28.1 |
 | H-rocktype-01 | confirm | baseline | same | 0 | 0 | match | 0 | 15.5 |
-| H-rocktype-01 | explore | baseline | same | 0 | 0 | match | 0 | 15.8 |
-| H-rocktype-01 | holdout | baseline | same | 0 | 0 | match | 0 | 16.2 |
-| H-volcano-01 | confirm | baseline | same | 0 | 0 | match | 0 | 4.3 |
+| H-rocktype-01 | explore | baseline | same | 0 | 0 | match | 0 | 15.7 |
+| H-rocktype-01 | holdout | baseline | same | 0 | 0 | match | 0 | 16.1 |
+| H-volcano-01 | confirm | baseline | same | 0 | 0 | match | 0 | 4.0 |
 | H-volcano-01 | explore | baseline | same | 0 | 0 | match | 0 | 3.3 |
