@@ -9,7 +9,7 @@ on:
     inputs:
       names:
         description: "Replications to run"
-        default: "programs nuclear bluebook networks topics claims"
+        default: "programs nuclear bluebook networks networks_v2 topics claims"
       publish:
         description: "Publish networks/topics/claims outputs as release replications-<export tag>"
         type: boolean
@@ -54,7 +54,7 @@ jobs:
         run: |
           tag="replications-$(python3 -c "import yaml; print(yaml.safe_load(open('configs/data_export.yaml'))['tag'])")"
           cd outputs/replications
-          files=$(ls networks.json topics.json claims.json 2>/dev/null || true)
+          files=$(ls networks.json networks_v2.json topics.json claims.json 2>/dev/null || true)
           [ -n "$files" ] || { echo "no document-analysis outputs to publish"; exit 0; }
           sha256sum $files | tee sha256.txt
           if gh release view "$tag" >/dev/null 2>&1; then

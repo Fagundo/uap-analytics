@@ -33,8 +33,8 @@ def reduce(name: str, output: dict) -> object:
         return {"nuclear": {"sites": output["sites"], "results": [{k: r[k] for k in keep} for r in output["results"]]}}
     if name == "bluebook":
         return {"bluebook": {k: output[k] for k in ("coverage", "by_year", "families", "tests")}}
-    if name == "networks":
-        return {"networks": _networks(output)}
+    if name in ("networks", "networks_v2"):
+        return {name: _networks(output)}
     if name == "topics":
         return {"topics": _topics(output)}
     if name == "claims":

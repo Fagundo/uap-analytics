@@ -15,7 +15,7 @@ from uap_analytics.replications.parity import ParityReport, compare, reduce
 from uap_analytics.replications.studies import REPLICATIONS
 
 REFERENCE = Path("tests/parity/original_analyses_reference.json")
-PUBLISHABLE = ("networks", "topics", "claims")     # full outputs hold no sighting records
+PUBLISHABLE = ("networks", "networks_v2", "topics", "claims")     # full outputs hold no sighting records
 
 
 class ReplicationRunner:
@@ -35,8 +35,9 @@ class ReplicationRunner:
             (full / f"{name}.json").write_text(json.dumps(output, ensure_ascii=False, indent=1) + "\n")
         parity = None
         ref_path = self.root / REFERENCE
-        if ref_path.exists():
-            parity = compare(name, json.loads(ref_path.read_text()), output)
+        reference = json.loads(ref_path.read_text()) if ref_path.exists() else {}
+        if name in reference:                         # follow-ups such as networks_v2 have no original to match
+            parity = compare(name, reference, output)
             lines = [f"# Parity: {name}", "", f"Export {self.tag}; reference {REFERENCE}.", "",
                      f"Values checked: {parity.checked:,}; differences: {len(parity.differences):,}.", ""]
             lines += [f"- {d}" for d in parity.differences[:200]]
@@ -53,9 +54,15 @@ class Summary:
         self.name, self.title, self.tag = name, title, tag
 
     def render(self, output: dict) -> str:
-        head = [f"# Replication: {self.title}", "",
-                f"Labelled replication of the data repository's `{self.name}` test, on the combined export {self.tag}. "
-                "Method and settings unchanged; see parity.md for the number-for-number check against the original.", ""]
+        if self.name.endswith("_v2"):
+            head = [f"# Follow-up: {self.title}", "",
+                    (f"A revised version of the `{self.name.removesuffix('_v2')}` replication, on the combined export "
+                     f"{self.tag}. The method differs on purpose, so there is no parity check."), ""]
+        else:
+            head = [f"# Replication: {self.title}", "",
+                    (f"Labelled replication of the data repository's `{self.name}` test, on the combined export "
+                     f"{self.tag}. Method and settings unchanged; see parity.md for the number-for-number check "
+                     "against the original."), ""]
         return "\n".join(head + getattr(self, f"_{self.name}")(output))
 
     @staticmethod
@@ -77,6 +84,11 @@ class Summary:
             lines.append(f"| {r['dataset']} | {near} | {r['events']} | 0-{r['window_days']} | {r['observed']} | "
                          f"{r['null_mean']} | {r['p_value']} | {r['q_value']} |")
         return lines
+
+    def _networks_v2(self, output: dict) -> list[str]:
+        m = output["communities"]["method"]
+        return [f"Ties need shared pages in at least {m.get('min_sources', 1)} independent documents (copies of one "
+                f"document count once); offices are {m.get('offices', 'included')}.", "", *self._networks(output)]
 
     @staticmethod
     def _networks(output: dict) -> list[str]:

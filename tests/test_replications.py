@@ -136,6 +136,9 @@ def test_network_corpus_routing_and_claims_from_export():
             {"doc_id": "D1", "page": "1", "entity_type": "person", "entity_id": "2", "role": "addressee", "raw_text": "Mr.  Ladd"},
             {"doc_id": "D1", "page": "2", "entity_type": "person", "entity_id": "1", "role": "author", "raw_text": "Hoover"},
             {"doc_id": "D1", "page": "2", "entity_type": "location", "entity_id": "9", "role": "", "raw_text": "DC"}]),
+        "links": pd.DataFrame([
+            {"src_kind": "document", "src_id": "D2", "dst_kind": "document", "dst_id": "D1", "link_type": "duplicate_of"},
+            {"src_kind": "person", "src_id": "1", "dst_kind": "person", "dst_id": "2", "link_type": "co_mentioned"}]),
         "incidents": pd.DataFrame([{"incident_id": "3", "date": "1952-07-19", "location_text": "Washington, D.C.",
                                     "summary": "radar", "doc_ids": '["D1"]', "status": "unresolved", "verdicts": "[]"}]),
     }
@@ -147,6 +150,8 @@ def test_network_corpus_routing_and_claims_from_export():
     e = EntityInputs(T())
     corpus = e.corpus()
     assert corpus.nodes["person:1"].affiliation_org == "org:4" and corpus.quotes[(("D1", 1), "person:2")] == "Mr. Ladd"
+    assert corpus.source("D2") == "D1" and corpus.source("D3") == "D3"                 # copies from duplicate_of links
+    assert not corpus.nodes["person:1"].office                                          # export without is_office
     r = RoutingAnalyzer().analyze(corpus)
     assert [(x.author, x.addressee, x.page) for x in r.letters] == [("person:1", "person:2", 1)]   # signature next page
     assert r.org_edges == {("org:4", "org:5"): 1} and corpus.era("D1") == "1950s"

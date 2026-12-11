@@ -33,6 +33,7 @@ class Tie:
     null_mean: float                   # mean shared pages across null runs
     p_value: float                     # share of null runs with >= observed shared pages
     docs: tuple[str, ...]
+    sources: int = 0                   # independent sources among docs (copies of one document count once)
 
 
 @dataclass
@@ -87,15 +88,23 @@ class PageShuffleNull:
 
 
 class CommunityAnalyzer:
+    """``min_sources``: a pair is tested only when the pages it shares come from at least this many independent
+    sources, a group of copies of one document (``EntityCorpus.copies``) counting once. With 1 (the original), a
+    single memo that lists two names many times can make them a tie. ``include_offices``: offices named in place of
+    a person ('Director, FBI') take part as nodes; without them, ties run between the people and organizations."""
+
     def __init__(self, null_runs: int = 500, alpha: float = 0.01, min_pages: int = 2, seed: int = 7,
-                 resolution: float = 1.0, include_placeholders: bool = True, stability_runs: int = 25):
+                 resolution: float = 1.0, include_placeholders: bool = True, stability_runs: int = 25,
+                 min_sources: int = 1, include_offices: bool = True):
         self.null_runs, self.alpha, self.min_pages = null_runs, alpha, min_pages
         self.stability_runs = stability_runs
         self.seed, self.resolution, self.include_placeholders = seed, resolution, include_placeholders
+        self.min_sources, self.include_offices = min_sources, include_offices
 
     # ------------------------------------------------------------------ ties
     def _pages(self, corpus: EntityCorpus) -> dict[PageId, set[NodeId]]:
-        keep = {n for n, info in corpus.nodes.items() if self.include_placeholders or not info.placeholder}
+        keep = {n for n, info in corpus.nodes.items()
+                if (self.include_placeholders or not info.placeholder) and (self.include_offices or not info.office)}
         return {p: {n for n in ns if n in keep} for p, ns in corpus.pages.items() if len(ns & keep) >= 2}
 
     @staticmethod
@@ -116,7 +125,8 @@ class CommunityAnalyzer:
     def ties(self, corpus: EntityCorpus) -> tuple[list[Tie], int]:
         pages = self._pages(corpus)
         observed, weights, docs = self._shared(pages)
-        tested = {pair: c for pair, c in observed.items() if c >= self.min_pages}
+        tested = {pair: c for pair, c in observed.items() if c >= self.min_pages
+                  and (self.min_sources <= 1 or len({corpus.source(d) for d in docs[pair]}) >= self.min_sources)}
         ge = Counter()
         total = Counter()
         null = PageShuffleNull(pages, random.Random(self.seed))
@@ -138,7 +148,7 @@ class CommunityAnalyzer:
         for pair, c in tested.items():
             p = (ge[pair] + 1) / (self.null_runs + 1)
             out.append(Tie(pair[0], pair[1], c, round(weights[pair], 4), round(total[pair] / self.null_runs, 3),
-                           round(p, 4), tuple(sorted(docs[pair]))))
+                           round(p, 4), tuple(sorted(docs[pair])), len({corpus.source(d) for d in docs[pair]})))
         return sorted(out, key=lambda t: (t.p_value, -t.pages)), len(tested)
 
     # ------------------------------------------------------------------ communities
@@ -159,7 +169,9 @@ class CommunityAnalyzer:
                        for i, part in enumerate(sorted(parts, key=len, reverse=True), start=1) if len(part) >= 3]
         return CommunityResult(ties=sig, communities=communities, tested_pairs=tested, null_runs=self.null_runs,
                                alpha=self.alpha, modularity=round(modularity, 3),
-                               stats={"nodes_with_ties": g.number_of_nodes(), "significant_ties": len(sig)})
+                               stats={"nodes_with_ties": g.number_of_nodes(), "significant_ties": len(sig),
+                                      **({"min_sources": self.min_sources} if self.min_sources > 1 else {}),
+                                      **({"offices": "excluded"} if not self.include_offices else {})})
 
     @staticmethod
     def _stability(members: list[NodeId], reruns: list[list[set]]) -> float:

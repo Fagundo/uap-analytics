@@ -136,14 +136,23 @@ class EntityInputs:
         appears on which page, from the mentions in id order."""
         nodes = [NodeInfo(f"org:{r.org_id}", "org", int(r.org_id), r.canonical_name)
                  for r in self.tables.entity("organizations").itertuples(index=False)]
+        true = ("1", "True", "true")
         nodes += [NodeInfo(f"person:{r.person_id}", "person", int(r.person_id), r.canonical_name,
-                           r.is_placeholder in ("1", "True", "true"),
-                           f"org:{r.affiliation_org_id}" if r.affiliation_org_id else None)
+                           r.is_placeholder in true,
+                           f"org:{r.affiliation_org_id}" if r.affiliation_org_id else None,
+                           getattr(r, "is_office", "") in true)          # exports before Dec 2026 have no offices
                   for r in self.tables.entity("people").itertuples(index=False)]
         mentions = [MentionRow(r.doc_id, int(r.page), r.entity_type.lower(), int(r.entity_id) if r.entity_id else None,
                                r.role or None, r.raw_text)
                     for r in self.tables.entity("mentions").itertuples(index=False)]
-        return EntityCorpus.build(self.documents(), nodes, mentions)
+        return EntityCorpus.build(self.documents(), nodes, mentions, self.duplicate_documents())
+
+    def duplicate_documents(self) -> list[tuple[str, str]]:
+        """Pairs of documents the data repository found to be copies of each other (``duplicate_of`` links)."""
+        links = self.tables.entity("links")
+        dup = links.loc[(links["link_type"] == "duplicate_of") & (links["src_kind"] == "document")
+                        & (links["dst_kind"] == "document")]
+        return sorted(zip(dup["src_id"], dup["dst_id"]))
 
     def pages(self) -> list[PageText]:
         return [PageText(r.doc_id, int(r.page), r.text) for r in self.tables.entity("page_text").itertuples(index=False)]

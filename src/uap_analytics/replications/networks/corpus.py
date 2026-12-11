@@ -27,6 +27,7 @@ class NodeInfo:
     name: str
     placeholder: bool = False
     affiliation_org: NodeId | None = None       # person -> the organization their affiliation names
+    office: bool = False                        # an office named in place of a person ('Director, FBI')
 
 
 @dataclass(frozen=True)
@@ -54,10 +55,15 @@ class EntityCorpus:
     pages: dict[PageId, set[NodeId]] = field(default_factory=lambda: defaultdict(set))
     roles: dict[tuple[PageId, NodeId], set[str]] = field(default_factory=lambda: defaultdict(set))
     quotes: dict[tuple[PageId, NodeId], str] = field(default_factory=dict)
+    copies: dict[str, str] = field(default_factory=dict)    # doc -> the document it is a copy of (transitively)
 
     @classmethod
-    def build(cls, documents: list[DocumentInfo], nodes: list[NodeInfo], mentions: list[MentionRow]) -> EntityCorpus:
-        corpus = cls(documents={d.doc_id: d for d in documents}, nodes={n.id: n for n in nodes})
+    def build(cls, documents: list[DocumentInfo], nodes: list[NodeInfo], mentions: list[MentionRow],
+              duplicate_pairs: list[tuple[str, str]] = ()) -> EntityCorpus:
+        """``duplicate_pairs``: documents that are copies of each other (the export's ``duplicate_of`` links); each
+        group of copies is represented by its alphabetically first document."""
+        corpus = cls(documents={d.doc_id: d for d in documents}, nodes={n.id: n for n in nodes},
+                     copies=copy_groups(duplicate_pairs))
         for m in mentions:
             if m.entity_type not in ("person", "org"):
                 continue
@@ -71,6 +77,10 @@ class EntityCorpus:
             corpus.quotes.setdefault((page, nid), " ".join(m.raw_text.split())[:160])
         return corpus
 
+    def source(self, doc_id: str) -> str:
+        """The independent source a document belongs to: itself, or the first of the copies it belongs to."""
+        return self.copies.get(doc_id, doc_id)
+
     def agency(self, doc_id: str) -> str:
         d = self.documents.get(doc_id)
         return d.agency if d else "?"
@@ -78,6 +88,23 @@ class EntityCorpus:
     def era(self, doc_id: str) -> str:
         d = self.documents.get(doc_id)
         return era(d.doc_date if d else None)
+
+
+def copy_groups(pairs) -> dict[str, str]:
+    """Union of duplicate pairs: doc -> the alphabetically first document of its group (only docs with copies)."""
+    parent: dict[str, str] = {}
+
+    def root(d: str) -> str:
+        while parent.setdefault(d, d) != d:
+            parent[d] = parent[parent[d]]
+            d = parent[d]
+        return d
+
+    for a, b in pairs:
+        ra, rb = root(a), root(b)
+        if ra != rb:
+            parent[max(ra, rb)] = min(ra, rb)
+    return {d: root(d) for d in list(parent)}
 
 
 @dataclass(frozen=True)
