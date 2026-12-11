@@ -56,3 +56,43 @@ def test_report_is_json_ready():
     c = _corpus()
     rep = NetworkReport().build(c, RoutingAnalyzer().analyze(c), CommunityAnalyzer(null_runs=50).analyze(c))
     assert "communities" in rep["communities"] and rep["routing"]["letters_total"] == 0
+
+
+def _two_documents(copy: bool):
+    """Persons 1 and 2 share every page they appear on in D1, and again in D2; D2 may be a copy of D1."""
+    mentions = []
+    for d in ("D1", "D2"):
+        mentions += [_m(3, d, p) for p in range(1, 9)]
+        for p in (1, 2, 3, 4):
+            mentions += [_m(1, d, p), _m(2, d, p)]
+        mentions += [_m(9, d, p) for p in (5, 6, 7, 8)]
+    people = [*PEOPLE, NodeInfo("person:9", "person", 9, "Filler Person")]
+    docs = [DocumentInfo("D1", "DOW", "1955"), DocumentInfo("D2", "DOW", "1955")]
+    return EntityCorpus.build(docs, people, mentions, [("D2", "D1")] if copy else [])
+
+
+def test_ties_need_independent_sources_when_asked():
+    single = CommunityAnalyzer(null_runs=100, alpha=0.05, min_sources=2).ties(_corpus())[0]
+    assert not single                                                    # one document: nothing is tested
+    two = CommunityAnalyzer(null_runs=100, alpha=0.05, min_sources=2).ties(_two_documents(copy=False))[0]
+    top = two[0]
+    assert (top.a, top.b, top.sources) == ("person:1", "person:2", 2)
+    copies = CommunityAnalyzer(null_runs=100, alpha=0.05, min_sources=2).ties(_two_documents(copy=True))[0]
+    assert not copies                                                    # a copy is not a second source
+    assert CommunityAnalyzer(null_runs=100, alpha=0.05).ties(_two_documents(copy=True))[0]   # original: unchanged
+
+
+def test_copy_groups_are_transitive():
+    from uap_analytics.replications.networks.corpus import copy_groups
+    groups = copy_groups([("C", "B"), ("B", "A"), ("E", "D")])
+    assert {d: groups[d] for d in "ABC"} == {"A": "A", "B": "A", "C": "A"} and groups["E"] == "D"
+
+
+def test_offices_can_be_left_out():
+    people = [*PEOPLE, NodeInfo("person:9", "person", 9, "Director, FBI", office=True)]
+    mentions = [_m(p, "D1", n) for n in (1, 2, 3) for p in (1, 9)] + [_m(2, "D1", n) for n in (4, 5, 6)]
+    c = EntityCorpus.build([DocumentInfo("D1", "DOW", "1955")], people, mentions)
+    nodes = {n for t in CommunityAnalyzer(null_runs=20, alpha=1.0, include_offices=False).ties(c)[0] for n in (t.a, t.b)}
+    assert "person:9" not in nodes
+    rep = NetworkReport().build(c, RoutingAnalyzer().analyze(c), CommunityAnalyzer(null_runs=20, alpha=1.0).analyze(c))
+    assert any(t["a"].get("office") or t["b"].get("office") for t in rep["communities"]["ties"])

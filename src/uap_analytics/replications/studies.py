@@ -145,6 +145,28 @@ class NetworksReplication(Replication):
                                      CommunityAnalyzer(null_runs=self.null_runs, alpha=self.alpha).analyze(corpus))
 
 
+class NetworksIndependentReplication(NetworksReplication):
+    """The networks analysis with ties that need independent evidence: the shared pages must come from at least two
+    documents that are not copies of each other, and offices ('Director, FBI') are left out so ties run between
+    people and organizations. Not a replication of the original (it has no parity reference); a follow-up to it."""
+    name = "networks_v2"
+    title = ("Which people and organizations cluster beyond chance, counting only ties seen in two or more "
+             "independent documents?")
+
+    def __init__(self, null_runs: int = 500, alpha: float = 0.01, min_sources: int = 2, include_offices: bool = False):
+        super().__init__(null_runs, alpha)
+        self.min_sources, self.include_offices = min_sources, include_offices
+
+    def run(self, inputs: ReplicationInputs) -> dict:
+        from uap_analytics.replications.networks.communities import CommunityAnalyzer
+        from uap_analytics.replications.networks.report import NetworkReport
+        from uap_analytics.replications.networks.routing import RoutingAnalyzer
+        corpus = inputs.entities.corpus()
+        communities = CommunityAnalyzer(null_runs=self.null_runs, alpha=self.alpha, min_sources=self.min_sources,
+                                        include_offices=self.include_offices).analyze(corpus)
+        return NetworkReport().build(corpus, RoutingAnalyzer().analyze(corpus), communities)
+
+
 class TopicsReplication(Replication):
     """Topics, lexicon themes and their tested differences by era and agency (originally ``pursue topics``)."""
     name = "topics"
@@ -170,4 +192,5 @@ class ClaimsReplication(Replication):
 
 
 REPLICATIONS = {r.name: r for r in (ProgramsReplication, NuclearReplication, BlueBookReplication,
-                                    NetworksReplication, TopicsReplication, ClaimsReplication)}
+                                    NetworksReplication, NetworksIndependentReplication, TopicsReplication,
+                                    ClaimsReplication)}

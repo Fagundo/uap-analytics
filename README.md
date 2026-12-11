@@ -62,11 +62,12 @@ the export:
 | `networks` | Who writes to whom in the released documents; which names cluster beyond chance? |
 | `topics` | Topics and themes in the documents, and how they differ by era and agency |
 | `claims` | Do the explanations offered for famous cases fit their own stated facts? |
+| `networks_v2` | Follow-up to `networks`: a tie needs shared pages in 2+ independent documents (copies, the export's `duplicate_of` links, count once), and offices ("Director, FBI") are left out. No parity reference: the method differs on purpose |
 
 Each was checked against the original outputs before the code left the data repository
 ([`tests/parity/`](tests/parity/); 0 differences across about 14,800 values). Aggregates are committed under
 `results/replications/`; the full outputs of the document analyses (networks, topics, claims: government
-documents only) are published as release `replications-<export tag>`, which the data repository's explorer
+documents only; `networks_v2` included) are published as release `replications-<export tag>`, which the data repository's explorer
 and event dossier read.
 
 ## Run it
